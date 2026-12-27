@@ -14,7 +14,7 @@
   <div class="mast-inner">
     <a class="brand" href="/" aria-label="Caliper home"><i class="mark" aria-hidden="true"></i>Caliper</a>
     <nav aria-label="Workspace">
-      <a href="#study">Study</a><a href="#challenge">Blind test</a><a href="#quality">Data quality</a><a href="#checks">Safety tests</a>
+      <a href="#study">Study</a><a href="#challenge">Blind test</a><a href="#privacy">Privacy</a><a href="#quality">Data quality</a><a href="#checks">Safety tests</a>
     </nav>
     <a class="mast-action" href="#query-builder">Ask a question ↗</a>
   </div>
@@ -138,9 +138,31 @@
         <output id="custom-result" aria-live="polite"></output><h3>How Caliper searched</h3>
         <p id="method-status" class="method-note" role="status"></p>
         <ol id="rules"></ol>
+        <details id="plan" hidden><summary>Inspect the database query</summary>
+        <p>This is the exact search used to compare membership privately. Only a permitted count leaves the database service.</p>
+        <div id="bindings"></div><pre id="statement"></pre></details>
         <p id="study-question"></p><button id="save-custom" disabled class="ghost" type="button">Save this query ↓</button>
       </div>
     </section>
+  </section>
+  <section id="privacy" aria-labelledby="privacy-title">
+    <div class="vault">
+      <div><p class="eyebrow">PRIVACY &nbsp; / &nbsp; FROM FILE TO ANSWER</p>
+        <h2 id="privacy-title">What stays private?</h2>
+        <p>Names, addresses, passports and contact details stay out of the research tables. A secret key turns each patient ID into a stable code that connects all four files.</p>
+        <div class="guard-stats"><div><strong id="linked">...</strong>people linked</div><div><strong id="offset">...</strong>date shifting</div></div>
+        <details><summary>What are the limits?</summary><p>Codes reduce exposure but do not guarantee anonymity. The local database remembers past groups across restarts and offline rebuilds with the same people and key. New populations and separate copies need joint review.</p></details>
+      </div>
+      <div class="privacy-demo">
+        <p class="eyebrow">TRY IT &nbsp; / &nbsp; 30 FICTIONAL PEOPLE</p>
+        <h3>Can we share both counts?</h3>
+        <p>A first search found 30 people. Narrow the search and see when the difference gives someone away.</p>
+        <div id="dots" aria-hidden="true"></div>
+        <label for="subset">Second search <output id="size"></output></label>
+        <input id="subset" type="range" min="0" max="30" value="29">
+        <div id="decision" role="status"></div>
+      </div>
+    </div>
   </section>
   <section class="view" id="quality" aria-labelledby="quality-heading">
     <header class="chapter">
@@ -176,7 +198,7 @@
       </div>
     </div>
     <div id="testSummary" role="status"></div>
-    <details class="privacy-note"><summary>Why might a large count be withheld?</summary><p>Suppose a study has 30 people. If adding a filter leaves 29, the two answers together single out one person. Caliper checks how each new query divides groups formed by previous releases. It withholds results that would create a group smaller than ten.</p><p>The local database preserves these groups across restarts. Rebuilding the database starts a new history. The safety tests use isolated synthetic examples.</p></details>
+    <details class="privacy-note"><summary>Why might a large count be withheld?</summary><p>Suppose a study has 30 people. If adding a filter leaves 29, the two answers together single out one person. Caliper checks how each new query divides groups formed by previous releases. It withholds results that would create a group smaller than ten.</p><p>The local database preserves these groups across restarts. Offline rebuilds retain history for the same population and key. The safety tests use isolated synthetic examples.</p></details>
     <div id="checkResults" class="check-grid"></div>
   </section>
 </main>

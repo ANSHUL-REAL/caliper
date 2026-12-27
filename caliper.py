@@ -387,6 +387,12 @@ def query(connection, filters, history=None):
     }
 
 
+def query_plan(db, filters):
+    """Describe the membership query without executing or returning patient rows."""
+    fragment, bindings, _ = _select(db, filters)
+    return {"statement": "select p.person" + fragment, "bindings": bindings}
+
+
 def protected_query(db, filters):
     """Serialize release decisions and persist only group assignments in this store."""
     db.execute("begin immediate")
@@ -419,6 +425,27 @@ def protected_query(db, filters):
     except Exception:
         db.rollback()
         raise
+
+
+def carry_history(db, database):
+    """Keep released partitions across offline rebuilds of the same population."""
+    if not database.is_file():
+        return
+    with closing(
+        sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as previous:
+        if not previous.execute(
+            "select 1 from sqlite_master where type='table' and name='release_groups'"
+        ).fetchone():
+            return
+        groups = dict(previous.execute("select person, bucket from release_groups"))
+    if groups.keys() != {row[0] for row in db.execute("select person from patients")}:
+        return
+    with db:
+        db.execute(
+            "create table release_groups(person text primary key, bucket integer)"
+        )
+        db.executemany("insert into release_groups values (?,?)", groups.items())
 
 
 def build(source, database, key_file, shift):
@@ -468,6 +495,7 @@ def build(source, database, key_file, shift):
                         secret,
                         shift=shift,
                     )
+            carry_history(db, database)
             result = protected_query(db, OFFICIAL)
         candidate.replace(database)
     return result
@@ -626,7 +654,7 @@ def serve(database, port):
                 self.send_json({"error": "Page unavailable."}, 404)
 
         def do_POST(self):
-            if self.path != "/api/cohort":
+            if self.path not in ("/api/cohort", "/api/plan"):
                 self.send_json({"error": "Page unavailable."}, 404)
                 return
             try:
@@ -638,7 +666,9 @@ def serve(database, port):
                     raise ValueError("Send a small JSON query.")
                 data = json.loads(self.rfile.read(length))
                 with closing(sqlite3.connect(database, timeout=20)) as db:
-                    result = protected_query(db, data)
+                    result = (
+                        query_plan if self.path == "/api/plan" else protected_query
+                    )(db, data)
                 self.send_json(result)
             except sqlite3.Error:
                 self.send_json({"error": "Store unavailable. Retry the query."}, 503)

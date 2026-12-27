@@ -1,5 +1,26 @@
 # Caliper
 
+**Dumroo 2026 · Problem 3 · Anshul**
+
+[Open the live project](https://caliper-anshul-research.maroonopossum64.chatgpt.site) · [Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
+
+**66 people** qualified on the official synthetic data. The result stayed the same after date shifting. The blind test shows why matching totals can hide a different set of people.
+
+### In the browser
+
+The live page opens with four precomputed, privacy-checked searches and the import summary. Try the blind test, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Browser imports are temporary. A reload clears the database, release groups and key. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
+
+### What to inspect
+
+| Question | Evidence |
+| --- | --- |
+| Who qualifies? | Study result, two membership checks and the eligibility simulator |
+| Where did the rows go? | Data quality reconciles 1,891,032 inputs, 1,766,339 kept and 124,693 removals |
+| Can two large counts reveal one person? | Privacy slider and the two- and three-query tests |
+| How did the search work? | Inspect the database query to see the SQL template and separate parameters |
+| Can I reproduce it? | Save and reload a query, then run the source audit locally |
+
+
 Caliper imports four clinical CSVs into a local SQLite store. The browser can query distinct patient counts, inspect the validation ledger, save a query receipt, and run verification fixtures.
 
 ## Start the workbench
@@ -34,7 +55,7 @@ The local API accepts JSON via `POST /api/cohort` with optional `diagnosis`, `dr
 
 ## Privacy and scope
 
-The app uses only the local synthetic store. A shared SQLite release history starts with the official study. Each permitted query splits the population into groups with identical inclusion histories. If a split creates a group of one through nine people, the server withholds the new result. SQLite serializes decisions across processes. The groups survive restarts of the same database. Rebuilding starts a new release history. Keep the database, audit and key local. Separate exports require coordinated disclosure review. The blind test and rule replays use isolated, fixed examples. Their two highlighted examples are illustrative, never records from the active store.
+The app uses only the local synthetic store. A shared SQLite release history starts with the official study. Each permitted query splits the population into groups with identical inclusion histories. If a split creates a group of one through nine people, the server withholds the new result. SQLite serializes decisions across processes. The groups survive restarts of the same database. Stop the server before rebuilding. An offline rebuild of the same store retains groups when the key and set of people are unchanged. A new population or key starts a separate history. Keep the database, audit and key local. Separate exports require coordinated disclosure review. The blind test and rule replays use isolated, fixed examples. Their two highlighted examples are illustrative, never records from the active store.
 
 ## Implementation references
 
@@ -42,11 +63,21 @@ We reviewed [OHDSI Atlas](https://github.com/OHDSI/Atlas), [CohortDiagnostics](h
 
 ## Testing and transformation rules
 
-Run `python checks.py` for the 17 study, privacy, replay and comparison checks. Run `python -m unittest -v test_judge` for six integration tests covering replacement input folders, concurrency, stable IDs, date shifting, rollback and label safety.
+Run `python checks.py` for the 17 study, privacy, replay and comparison checks. Run `python -m unittest -v test_judge` for eight integration tests covering replacement input folders, concurrency, stable IDs, date shifting, rollback and label safety.
 
 The ledger records source records read, kept and removed. Rejection reasons are mutually exclusive. Transformation counters can overlap, including later duplicate removals. Each audit row uses the starting physical line number and a reason. Blank lines and invalid field counts are recorded. The first valid patient row wins. Optional end dates stay empty. Normalized events matching every stored field collapse to one event because the API counts distinct people. Names, addresses, encounter identifiers, payment details and free text are discarded. Duplicate clinical events and stop dates before start are excluded.
 
 The vocabulary covers the supplied medication codes and numeric labs. Select a generic ingredient in the medication box. Unmapped drugs are quarantined except for descriptions containing the metformin ingredient. For unseen lab codes the first recognized unit sets the unit for that import. Unknown units are quarantined. For 10834-0 multiply g/dL by ten to obtain g/L. Treat [iU]/L as equivalent to U/L for the supplied enzyme tests. Reject unadjusted mL/min when the test requires body surface area normalization. Non-numeric observations are outside this numeric study. Age uses source calendar birthdays before shifting. Each patient has one stable keyed pseudonym and, when requested, one consistent day offset.
+
+## Independent source audit
+
+After importing the official data, run the following against the extracted original folder with the same database and key.
+
+```powershell
+python audit_source.py --data "C:/path/to/coherent-clinical-data-csv"
+```
+
+This additional local check reads the source files directly, identifies metformin by description and computes calendar age independently. It compares membership with the database without printing IDs. It is specific to the supplied synthetic files. Invalid or unfamiliar inputs may require separate clinical mapping review. Both this check and the in-app verification can withhold results.
 
 ## Submission materials
 

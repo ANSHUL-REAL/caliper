@@ -17,6 +17,7 @@ function element(tag,text,klass) {
   return node;
 }
 async function request(path, options) {
+  if(window.caliperOnline) return window.caliperOnline(path,options);
   const response = await fetch(path, options);
   const data = await response.json();
   if(!response.ok) throw new Error(data.error || 'The request failed.');
@@ -58,6 +59,7 @@ async function run() {
   $('custom-result').textContent='Checking…';
   $('run').disabled = true;
   $('rules').replaceChildren();
+  $('plan').hidden=true;
   $('method-status').textContent = 'Counting people who match…';
 
   $('save-custom').disabled=true;
@@ -69,6 +71,12 @@ async function run() {
       result.suppressed?'count withheld':'count'),element('span',result.suppressed?'Privacy protection enabled':result.measure));
     $('custom-result').textContent=result.suppressed?'Withheld':fmt(result.count)+' patients';
     showMethod(result, query);
+    request('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(query)}).then(plan=>{
+      if(current!==sequence) return;
+      $('bindings').replaceChildren(...Object.entries(plan.bindings).map(([k,v])=>element('span',k+' = '+v)));
+      $('statement').textContent=plan.statement.replace(/ (from patients|join \(select|where exists|and exists|group by)/gi,'\n$1');
+      $('plan').hidden=false;
+    }).catch(()=>{ if(current===sequence) $('plan').hidden=true; });
     receipt = {schema: "caliper-receipt/1", ...result, filters: query};
     if(isStudy) studyReceipt=receipt;
     $('save-custom').disabled=false;
@@ -97,6 +105,7 @@ $('filters').addEventListener('input',()=>{
   $('run').disabled=false;
   $('custom-result').textContent='';
   $('rules').replaceChildren();
+  $('plan').hidden=true;
   $('receipt-import-status').textContent='';
   $('study-question').textContent='';
   $('save-custom').disabled=true;
@@ -263,6 +272,8 @@ function describeFile(data, key){
 async function overview(){
   try{
     const data=await request('/api/overview');
+    $('linked').textContent=fmt(data.files.patients.kept);
+    $('offset').textContent=data.shifted?'On':'Off';
     const entries=Object.entries(data.files);
     for(const [name,stats] of entries){
       const card=element('div',undefined,'metric');
@@ -453,3 +464,18 @@ async function blindTest(){
 }
 $('retry').onclick=blindTest;
 blindTest();
+
+function showPrivacy(){
+  const n=Number($('subset').value);
+  const gap=30-n;
+  $('size').textContent=n+' of 30';
+  const blocked=n<10 || (gap>0 && gap<10);
+  $('decision').dataset.blocked=String(blocked);
+  $('decision').textContent=n<10?'Withheld. The new group has fewer than 10 people.':
+    blocked?'Withheld. Comparing the counts would isolate '+gap+(gap===1?' person.':' people.'):
+    gap?'Shareable. Both groups have at least 10 people.':'Shareable. The group has not changed.';
+  [...$('dots').children].forEach((dot,i)=>dot.classList.toggle('left-out',i>=n));
+}
+$('dots').replaceChildren(...Array.from({length:30},()=>element('i')));
+$('subset').oninput=showPrivacy;
+showPrivacy();

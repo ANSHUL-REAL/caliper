@@ -140,6 +140,23 @@ class FolderTests(unittest.TestCase):
                         c.calendar_day(event) - c.calendar_day(day), offset
                     )
 
+    def test_rebuild_keeps_released_groups(self):
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("update release_groups set bucket=77 where bucket=0")
+            before = dict(db.execute("select * from release_groups"))
+        c.build(self.folder, self.db, self.key, True)
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(before, dict(db.execute("select * from release_groups")))
+
+    def test_plan_matches_query(self):
+        with closing(sqlite3.connect(self.db)) as db:
+            plan = c.query_plan(db, c.OFFICIAL)
+            self.assertNotIn("synthetic-", json.dumps(plan))
+            self.assertIn(":threshold", plan["statement"])
+            self.assertEqual(
+                len(db.execute(plan["statement"], plan["bindings"]).fetchall()), 30
+            )
+
     def test_failed_rebuild_preserves_store(self):
         (self.folder / "observations.csv").write_text("invalid header")
         with self.assertRaises(ValueError):
