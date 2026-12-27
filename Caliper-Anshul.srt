@@ -1,0 +1,84 @@
+1
+00:00:00,000 --> 00:00:02,940
+Hi, I’m Anshul, and this is Caliper,
+
+2
+00:00:02,940 --> 00:00:05,250
+my submission for the Dumroo hackathon.
+
+3
+00:00:05,250 --> 00:00:07,400
+I built it around one question.
+
+4
+00:00:07,400 --> 00:00:10,230
+If two searches find 11 patients each,
+
+5
+00:00:10,230 --> 00:00:11,880
+are they the same 11?
+
+6
+00:00:11,880 --> 00:00:13,480
+Watch the gold dot.
+
+7
+00:00:13,480 --> 00:00:15,650
+One person leaves, another joins,
+
+8
+00:00:15,650 --> 00:00:17,540
+and the count stays the same.
+
+9
+00:00:17,540 --> 00:00:20,520
+So I built Caliper to check the results two ways.
+
+10
+00:00:20,520 --> 00:00:24,460
+Both found the same 66 patients with type 2 diabetes.
+
+11
+00:00:24,460 --> 00:00:27,420
+They had to be adults when first prescribed metformin,
+
+12
+00:00:27,420 --> 00:00:31,120
+with an A1C above 5.7% on a later day.
+
+13
+00:00:31,120 --> 00:00:33,920
+Caliper hides small counts for privacy.
+
+14
+00:00:33,920 --> 00:00:35,960
+You can save a search and run it again.
+
+15
+00:00:35,960 --> 00:00:38,900
+I used nearly two million synthetic records.
+
+16
+00:00:38,900 --> 00:00:41,860
+You can see why each rejected record was left out.
+
+17
+00:00:41,860 --> 00:00:43,900
+I even tried February 30th.
+
+18
+00:00:43,900 --> 00:00:44,920
+Caliper caught it,
+
+19
+00:00:44,920 --> 00:00:47,860
+along with wrong units and missing patient links.
+
+20
+00:00:47,860 --> 00:00:48,980
+That’s Caliper.
+
+21
+00:00:48,980 --> 00:00:51,550
+You can see how we got to 66.
+
