@@ -2250,3 +2250,21 @@ body {
     justify-content: center;
   }
 }
+#practice-note {
+  margin-block: 18px;
+  padding: 16px 20px;
+  border-left: 3px solid var(--gold);
+  background: #f6f1e6;
+  border-radius: 0 14px 14px 0;
+}
+#practice-note p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #465260;
+}
+#practice-note button {
+  padding: 8px 14px;
+}
+#practice-status:empty {
+  display: none;
+}

@@ -54,7 +54,7 @@
           <section class="import-strip" id="import" hidden>
             <div>
               <strong id="mode" role="status">Opening your workspace…</strong>
-              <p>
+              <p id="source-note">
                 Use the official synthetic ZIP. Cleaned records and searches stay in this browser until
                 cleared. No upload.
               </p>
@@ -65,7 +65,7 @@
               class="primary"
               disabled
             >
-              Import study ZIP
+              Optional ZIP import
             </button>
             <button type="button" class="ghost" id="erase" hidden>Clear saved study</button>
           </section>
@@ -200,6 +200,12 @@
                 </div>
                 <button type="button" id="preset" class="ghost">Use study rules</button>
               </div>
+              <div id="practice-note" hidden>
+                <strong>Live practice · 2,160 generated patients</strong>
+                <p>Change the threshold to 6.5 or try a different age. These examples are separate from the official study above.</p>
+                <button class="ghost" type="button" id="practice-check">Verify study rules on examples</button>
+                <p id="practice-status" role="status"></p>
+              </div>
               <p>Pick a starting point or enter your own filters. Leave a field empty to skip it.</p>
               <div class="starters" aria-label="Example searches">
                 <button type="button" data-start="diagnosis">Type 2 diabetes</button>
@@ -256,7 +262,7 @@
               </form>
             </div>
             <div class="method">
-              <p class="eyebrow">YOUR RESULT</p>
+              <p class="eyebrow" id="result-label">YOUR RESULT</p>
               <output id="custom-result" aria-live="polite"></output>
               <h3>How Caliper searched</h3>
               <p id="method-status" class="method-note" role="status"></p>

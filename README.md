@@ -8,7 +8,9 @@
 
 ### In the browser
 
-The Vercel deployment serves a separate static bundle. The private repository is not a deployment directory. The live page opens with four precomputed, privacy-checked searches and the import summary. Choose Compare the groups, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
+The Vercel deployment serves a separate static bundle. The private repository is not a deployment directory. No setup is needed to explore the live site. **Study** and **Data quality** show the official import report and saved verification. **Build a search** uses 2,160 fictional practice patients generated from the vocabulary and study rules in the browser. The same Python importer, SQLite queries, verification and privacy checks run on the practice data. The practice counts are for exploring the rules only. For example, set the threshold to 6.5, inspect the SQL, save the search, then load it again. The official result stays separate. Receipts identify practice runs to avoid comparing counts across datasets.
+
+To recompute a custom question against the original dataset, use **Optional ZIP import**. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
 
 ### What to inspect
 
@@ -84,3 +86,7 @@ This additional local check reads the source files directly, identifies metformi
 - [Design, limitations and AI log](Caliper-Design.pdf)
 - [Narrated demo with captions, 53 seconds](Caliper-Anshul.mp4) | [Subtitle transcript](Caliper-Anshul.srt)
 
+
+### Browser regression test
+
+The optional browser test needs Chrome and the Python Playwright package. Run `python -m pip install playwright` followed by `python test_live.py` to exercise the public demo at desktop and mobile widths without using an input file. The local pipeline has no third-party dependencies.

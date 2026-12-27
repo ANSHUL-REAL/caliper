@@ -9,7 +9,7 @@ function engineCall(path, body, file) {
     worker.onmessage = ({ data: { id, value, error } }) => {
       const { resolve, reject } = pending.get(id);
       pending.delete(id);
-      if (error) reject(Error('Check the official ZIP, browser memory or query fields.'));
+      if (error) reject(Error('Check your filters or reload to restart the browser engine.'));
       else resolve(value);
     };
     worker.onerror = () => {
@@ -24,45 +24,86 @@ function engineCall(path, body, file) {
     worker.postMessage({ id: next, path, body, file });
   });
 }
+let practiceReady;
+function startPractice() {
+  if (!practiceReady)
+    practiceReady = engineCall('practice').catch((error) => {
+      practiceReady = null;
+      throw error;
+    });
+  return practiceReady;
+}
 window.caliperOnline = async (path, options) => {
   const snap = await snapshot;
-  if (path !== '/api/drugs') await ready;
   if (path === '/api/drugs') return snap.drugs;
+  await ready;
   if (!loaded) {
     if (path === '/api/overview') return snap.overview;
-    if (path === '/api/verify-study') return snap.verify;
-    if (path === '/api/cohort' || path === '/api/plan') {
-      const key = JSON.parse(options.body);
-      const result = snap.searches.find((x) =>
-        Object.keys({ ...key, ...x.query }).every((k) => key[k] === x.query[k]),
+    if (path === '/api/verify-study') return { ...snap.verify, saved: true };
+    if (path === '/api/study') return { ...snap.searches[0].result, source: 'official-report' };
+    if (['/api/cohort', '/api/plan', '/api/practice-check'].includes(path)) {
+      await startPractice();
+      const result = await engineCall(
+        path === '/api/practice-check' ? '/api/verify-study' : path,
+        options?.body,
       );
-      if (!result)
-        throw Error(
-          'Import the official ZIP above to run custom filters. The study and three shortcuts work without it.',
-        );
-      return path === '/api/plan' ? result.plan : result.result;
+      return { ...result, source: 'practice-v1' };
     }
   }
+  if (path === '/api/study') return engineCall('/api/cohort', JSON.stringify(preset));
   return engineCall(path, options?.body);
 };
+function practiceMode() {
+  $('mode').textContent = 'Ready to explore';
+  $('source-note').textContent =
+    'The study and cleaning report show official results. Build a search to try your own rules on generated examples.';
+  $('practice-note').hidden = false;
+  $('result-label').textContent = 'LIVE RESULT - GENERATED EXAMPLES';
+  $('verify-study').textContent = 'View saved verification';
+  $('import').hidden = false;
+  $('practice-check').onclick = async () => {
+    const button = $('practice-check');
+    button.disabled = true;
+    $('practice-status').textContent = 'Comparing the study rules in SQL and Python...';
+    try {
+      const r = await window.caliperOnline('/api/practice-check');
+      $('practice-status').textContent =
+        r.status === 'match'
+          ? 'Both methods found the same ' + r.sql + ' example patients using the study rules.'
+          : 'No matching result could be released.';
+    } catch (e) {
+      $('practice-status').textContent = e.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
 function imported() {
   loaded = true;
+  $('practice-note').hidden = true;
+  $('result-label').textContent = 'YOUR RESULT - IMPORTED STUDY';
+  $('source-note').textContent = 'Searches and verification now run on your imported files.';
+  $('import').hidden = false;
   document.getElementById('mode').textContent = 'Your study is saved in this browser';
   document.getElementById('openZip').hidden = true;
   document.getElementById('erase').hidden = false;
   document.getElementById('verify-study').textContent = 'Verify study';
 }
-const ready = engineCall('restore')
-  .then((found) => {
+const ready = Promise.all([
+  engineCall('restore'),
+  new Promise((resolve) => window.addEventListener('DOMContentLoaded', resolve, { once: true })),
+])
+  .then(([found]) => {
     if (found) imported();
-    else
-      document.getElementById('mode').textContent = 'Explore the sample study or import your own copy';
-    document.getElementById('openZip').disabled = false;
+    else practiceMode();
+    $('openZip').disabled = false;
   })
-  .catch(() => {
-    document.getElementById('mode').textContent =
-      'Storage unavailable. Showing sample results only. Reload to retry.';
-    document.getElementById('erase').hidden = false;
+  .catch(async () => {
+    if (document.readyState !== 'complete')
+      await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+    practiceMode();
+    $('mode').textContent = 'Practice mode - browser storage unavailable';
+    $('erase').hidden = false;
   });
 document.getElementById('erase').onclick = async () => {
   if (!confirm('Delete this browser’s study, saved filters and query history?')) return;
@@ -94,7 +135,9 @@ document.getElementById('zip').onchange = async (event) => {
       ' seconds. Keep this tab open.';
   }, 500);
   try {
+    await startPractice();
     await engineCall('import', null, file);
+    clearInterval(timer);
     imported();
     localStorage.removeItem('caliper.form');
     document.getElementById('crosscheck').hidden = true;
@@ -105,7 +148,8 @@ document.getElementById('zip').onchange = async (event) => {
     document.getElementById('ledger').replaceChildren(element('summary', 'Compare all four files'));
     document.getElementById('receipt-import-status').textContent = '';
     await overview();
-    applyPreset();
+    showStudy(await window.caliperOnline('/api/study'));
+    await openWorkspace();
   } catch (e) {
     document.getElementById('mode').textContent = e.message + ' Saved demo still active.';
     document.getElementById('openZip').disabled = false;

@@ -31,6 +31,7 @@ async function record(key, value) {
   });
 }
 let generation;
+let practice = false;
 async function handle({ path, body, file }) {
   if (path === 'erase') return record('workspace', null);
   if (path === 'restore' && !(await record('history'))) return false;
@@ -39,6 +40,11 @@ async function handle({ path, body, file }) {
     py.globals.set('route', route);
     py.globals.set('payload', payload);
     return JSON.parse(py.runPython('json.dumps(dispatch(route,json.loads(payload)))'));
+  }
+  if (path === 'practice') {
+    call('practice');
+    practice = true;
+    return true;
   }
   if (path === 'restore') {
     const history = await record('history');
@@ -69,9 +75,17 @@ async function handle({ path, body, file }) {
     generation = crypto.randomUUID();
     await record('database', blob);
     await record('history', { id: generation, groups: call('groups') });
+    practice = false;
     return true;
   }
   if (path === '/api/cohort' || path === '/api/verify-study') {
+    if (practice) {
+      const groups = await record('practice-v1').catch(() => null);
+      if (groups) call('restore', JSON.stringify(groups));
+      const result = call(path, body);
+      await record('practice-v1', call('groups')).catch(() => {});
+      return result;
+    }
     const history = await record('history');
     if (!history || history.id !== generation) throw Error('Workspace changed');
     call('restore', JSON.stringify(history.groups));
@@ -83,7 +97,9 @@ async function handle({ path, body, file }) {
 }
 self.onmessage = async ({ data }) => {
   try {
-    const value = await navigator.locks.request('caliper-workspace', () => handle(data));
+    const value = navigator.locks
+      ? await navigator.locks.request('caliper-workspace', () => handle(data))
+      : await handle(data);
     postMessage({ id: data.id, value });
   } catch (e) {
     postMessage({ id: data.id, error: true });

@@ -104,6 +104,19 @@ function showMethod(result, filters) {
   $('rules').replaceChildren(...steps);
   $('method-status').textContent = 'Here’s how we counted.';
 }
+function showStudy(result) {
+  $('answer').replaceChildren(
+    element(
+      'strong',
+      result.suppressed ? 'Withheld' : fmt(result.count),
+      result.suppressed ? 'count withheld' : 'count',
+    ),
+    element('span', result.suppressed ? 'Privacy protection enabled' : result.measure),
+  );
+
+  studyReceipt = { schema: 'caliper-receipt/1', ...result, filters: { ...preset } };
+  $('download').hidden = false;
+}
 async function run(remember = true) {
   const current = ++sequence;
   const query = {};
@@ -126,15 +139,7 @@ async function run(remember = true) {
     });
     if (current !== sequence) return;
     const isStudy = Object.keys(preset).every((key) => query[key] === preset[key]);
-    if (isStudy)
-      $('answer').replaceChildren(
-        element(
-          'strong',
-          result.suppressed ? 'Withheld' : fmt(result.count),
-          result.suppressed ? 'count withheld' : 'count',
-        ),
-        element('span', result.suppressed ? 'Privacy protection enabled' : result.measure),
-      );
+    if (isStudy && !window.caliperOnline) showStudy(result);
     $('custom-result').textContent = result.suppressed ? 'Withheld' : fmt(result.count) + ' patients';
     if (remember) rememberForm(true);
     showMethod(result, query);
@@ -158,7 +163,7 @@ async function run(remember = true) {
         if (current === sequence) $('plan').hidden = true;
       });
     receipt = { schema: 'caliper-receipt/1', ...result, filters: query };
-    if (isStudy) studyReceipt = receipt;
+
     $('save-custom').disabled = false;
     $('study-question').textContent = result.suppressed
       ? 'Try removing a filter to include more people.'
@@ -575,6 +580,13 @@ async function openWorkspace() {
   else $('filters').dispatchEvent(new Event('input'));
 }
 overview();
+if (window.caliperOnline) {
+  request('/api/study')
+    .then(showStudy)
+    .catch(() => {
+      $('answer').textContent = 'Study unavailable. Please reload.';
+    });
+}
 openWorkspace();
 
 function saveReceipt(receipt) {
@@ -613,8 +625,9 @@ $('verify-study').addEventListener('click', async () => {
       mismatch: 'Membership differs',
       withheld: 'Counts withheld',
     }[outcome.status];
-    $('crosscheck-detail').textContent =
-      outcome.status === 'match'
+    $('crosscheck-detail').textContent = outcome.saved
+      ? 'Saved verification from the official run. Try the live comparison under Build a search.'
+      : outcome.status === 'match'
         ? 'Two different methods found exactly the same people. Their identities stay private.'
         : 'The verification did not release a matching result.';
   } catch (error) {
@@ -667,6 +680,14 @@ receiptFile.addEventListener('change', async () => {
     for (const key of Object.keys(preset))
       fields.namedItem(key).value = filters[key] ?? (key === 'timing' ? 'any' : '');
     const result = await run();
+    if (
+      result &&
+      data.source !== result.source &&
+      (data.source === 'practice-v1' || result.source === 'practice-v1')
+    ) {
+      status.textContent = 'Rules applied to a different dataset. The two counts cannot be compared.';
+      return;
+    }
     if (!result) {
       status.textContent = 'The saved query could not be rerun.';
       return;
