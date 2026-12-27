@@ -2,13 +2,13 @@
 
 **Dumroo 2026 · Problem 3 · Anshul**
 
-[Open the live project](https://caliper-anshul-research.maroonopossum64.chatgpt.site) · [Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
+[Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
 
 **66 people** qualified on the official synthetic data. The result stayed the same after date shifting. The blind test shows why matching totals can hide a different set of people.
 
 ### In the browser
 
-The live page opens with four precomputed, privacy-checked searches and the import summary. Try the blind test, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Browser imports are temporary. A reload clears the database, release groups and key. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
+The live page opens with four precomputed, privacy-checked searches and the import summary. Choose Compare the groups, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
 
 ### What to inspect
 
@@ -43,9 +43,9 @@ The official archive is available through the [Dumroo Problem 3 brief](Dumroo-Ha
 
 ## Demo for judges
 
-Begin with **Try the blind test**. Two synthetic queries each count eleven people. Choose a prediction and use **See the swap** to explore the difference. Then show the 66-patient study result. Click **Verify study** to recompute the fixed Dumroo cohort independently in SQL and Python against a single SQLite snapshot. In **Would this person count?**, switch from Later day to Same day. Both examples have an HbA1c of 6.1%, so the slide from included to excluded isolates the calendar-day rule. Try Exactly 5.7% and Underage at dose next. Move the sliders to combine changes. The nearest qualifying example adjusts only the fields outside the study limits, using one-day and 0.1 percentage point steps. These are synthetic examples of research eligibility. Each replay builds an isolated synthetic fixture and executes the production importer and query twice, with and without date shifting. The totals include 10 qualifying control patients so both possible results clear the ordinary release threshold.
+Begin with **Choose Compare the groups**. Two synthetic queries each count eleven people. Choose a prediction and use **See the swap** to explore the difference. Then show the 66-patient study result. Click **Verify study** to recompute the fixed Dumroo cohort independently in SQL and Python against a single SQLite snapshot. In **Would this person count?**, switch from Later day to Same day. Both examples have an HbA1c of 6.1%, so the slide from included to excluded isolates the calendar-day rule. Try Exactly 5.7% and Underage at dose next. Move the sliders to combine changes. The nearest qualifying example adjusts only the fields outside the study limits, using one-day and 0.1 percentage point steps. These are synthetic examples of research eligibility. Each replay builds an isolated synthetic fixture and executes the production importer and query twice, with and without date shifting. The totals include 10 qualifying control patients so both possible results clear the ordinary release threshold.
 
-In **Ask a question**, run a custom cohort. Use **Load saved query** to load a Caliper JSON export and compare the saved and recomputed counts. Equal counts alone do not establish dataset identity. The query method shows the rules the server applied and how it released or withheld the result. In **Data quality**, select a file to see how many records were kept and why others were set aside. Expand the cleaning details to inspect conversions. In **Safety tests**, choose a scenario to see its result from a fresh run of the synthetic test suite. Choose **Run all 12 tests** for the full report.
+In **Build a search**, run a custom cohort. Use **Load saved query** to load a Caliper JSON export and compare the saved and recomputed counts. Equal counts alone do not establish dataset identity. The query method shows the rules the server applied and how it released or withheld the result. In **Data quality**, select a file to see how many records were kept and why others were set aside. Expand the cleaning details to inspect conversions. In **Safety tests**, choose a scenario to see its result from a fresh run of the synthetic test suite. Choose **Run all 12 tests** for the full report.
 
 ## Try a new research question
 

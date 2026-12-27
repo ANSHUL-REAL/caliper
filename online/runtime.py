@@ -10,6 +10,15 @@ db = None
 
 def dispatch(path, body):
     global db
+    if path == "groups":
+        return db.execute("select person, bucket from release_groups").fetchall()
+    if path == "restore":
+        if db is None:
+            db = sqlite3.connect("study.sqlite")
+        with db:
+            db.execute("delete from release_groups")
+            db.executemany("insert into release_groups values (?,?)", body)
+        return True
     if path == "import":
         with zipfile.ZipFile("input.zip") as archive:
             if sum(f.file_size for f in archive.infolist()) > 520_000_000:
