@@ -2,13 +2,13 @@
 
 **Dumroo 2026 · Problem 3 · Anshul**
 
-[Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
+[Open the live project](https://caliper-anshul.vercel.app) · [Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
 
 **66 people** qualified on the official synthetic data. The result stayed the same after date shifting. The blind test shows why matching totals can hide a different set of people.
 
 ### In the browser
 
-The live page opens with four precomputed, privacy-checked searches and the import summary. Choose Compare the groups, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
+The Vercel deployment serves a separate static bundle. The private repository is not a deployment directory. The live page opens with four precomputed, privacy-checked searches and the import summary. Choose Compare the groups, move the privacy slider, and run the safety tests. To run a new question, choose **Import Dumroo ZIP** below the hero and select the original synthetic ZIP. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
 
 ### What to inspect
 
