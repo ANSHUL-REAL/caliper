@@ -112,6 +112,8 @@ document.getElementById('erase').onclick = async () => {
     localStorage.removeItem('caliper.form');
     localStorage.removeItem('caliper.controls');
     localStorage.removeItem('caliper.example');
+    localStorage.removeItem('caliper.history.imported');
+    localStorage.removeItem('caliper.history.practice-v1');
     location.reload();
   } catch {
     document.getElementById('mode').textContent = 'Could not clear storage. Check site permissions.';
@@ -140,6 +142,7 @@ document.getElementById('zip').onchange = async (event) => {
     clearInterval(timer);
     imported();
     localStorage.removeItem('caliper.form');
+    localStorage.removeItem('caliper.history.imported');
     document.getElementById('crosscheck').hidden = true;
     document.getElementById('answer').textContent = 'Checking…';
     studyReceipt = null;

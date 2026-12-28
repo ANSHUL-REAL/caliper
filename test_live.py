@@ -76,6 +76,19 @@ def main():
             L("[name=threshold]").fill("500")
             click("#run")
             text("#custom-result", "Withheld")
+            expect(L("#history-bars button").last).to_have_attribute(
+                "aria-label", "Search 8, Withheld"
+            )
+            text("#history-result", "Count withheld")
+            expect(L("#history-changes")).not_to_contain_text("fewer patients")
+            L("#history-bars button").nth(-2).click()
+            text("#history-result", "204 patients")
+            text("#history-changes", "from 5.7 to 6.5")
+            text("#history-changes", "96 fewer patients")
+            L("#history-reference").select_option(index=0)
+            text("#history-changes", "Changed since search 1")
+            click("#history-replay")
+            expect(L("[name=threshold]")).to_have_value("6.5")
             L("#receipt-file").set_input_files(saved)
             text("#receipt-import-status", "Both runs returned 204")
             with p.expect_download() as dl:
@@ -103,11 +116,14 @@ def main():
             for btn in L("[data-test]").all():
                 btn.click()
                 text("#response", "PROTECTION WORKED")
+            text(".shift-results", "Original dates")
+            expect(L(".shift-results strong")).to_have_text(["11", "11"])
             click("#verify")
             text("#testSummary", "12 of 12")
             print(width, "features passed", errors)
             p.reload()
             text("#custom-result", "204 patients")
+            expect(L("#history-bars button")).to_have_count(8)
             assert L("#subset").input_value() == "4"
             assert not errors, errors
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")

@@ -331,6 +331,8 @@ def run_checks():
             title="Date shifting",
             detail="Shifted dates produced the same count on the fixture.",
             passed=outcomes == [11, 11],
+            before=outcomes[0],
+            after=outcomes[1],
         )
     )
     history = ReleaseHistory(range(80))

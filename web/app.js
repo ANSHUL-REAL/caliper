@@ -42,6 +42,136 @@ let sequence = 0;
 let replaySequence = 0;
 let receipt;
 let studyReceipt;
+const historyLabels = {
+  diagnosis: 'Diagnosis', drug: 'Medication', age: 'Minimum age',
+  lab: 'Lab test', threshold: 'Lab result above', timing: 'Lab timing',
+};
+const historySources = {
+  'practice-v1': 'Practice dataset',
+  imported: 'Imported dataset',
+  local: 'Local dataset',
+};
+let historySource = 'local';
+let localHistory = [];
+let selectedRun = -1;
+
+function getHistory() {
+  if (historySource === 'local') return localHistory;
+  const saved = readState('history.' + historySource);
+  return Array.isArray(saved) ? saved : [];
+}
+
+function describeFilter(key, value) {
+  if (value === undefined) return 'Any';
+  if (key === 'diagnosis' && value === '44054006') return 'Type 2 diabetes';
+  if (key === 'lab' && value === '4548-4') return 'HbA1c';
+  if (key === 'timing') return value === 'after' ? 'After first dose' : 'Any date';
+  return String(value);
+}
+
+function renderHistory() {
+  const history = getHistory();
+  $('history-source').textContent = historySources[historySource];
+  $('history-empty').hidden = history.length > 0;
+  $('history-caption').hidden = history.length === 0;
+  const max = Math.max(1, ...history.map((entry) => entry.count ?? 0));
+  $('history-bars').replaceChildren(...history.map((entry, i) => {
+    const item = element('li');
+    const count = entry.count === null ? 'Withheld' : fmt(entry.count);
+    const button = element('button', undefined, 'history-bar');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Search ' + entry.number + ', ' + count);
+    button.setAttribute('aria-pressed', String(i === selectedRun));
+    const track = element('span', undefined, 'history-track');
+    const fill = element('span', entry.count === null ? '–' : '', 'history-fill');
+    fill.dataset.withheld = String(entry.count === null);
+    // The native meter supplies a proportional position without inline CSS.
+    if (entry.count !== null) {
+      const meter = element('meter');
+      meter.max = max;
+      meter.value = entry.count;
+      meter.setAttribute('aria-hidden', 'true');
+      fill.append(meter);
+    }
+    track.append(fill);
+    button.append(element('strong', entry.count === null ? '–' : count), track,
+      element('span', '#' + entry.number));
+    button.onclick = () => {
+      selectedRun = i;
+      renderHistory();
+      $('history-bars').children[i].firstElementChild.focus();
+    };
+    item.append(button);
+    return item;
+  }));
+  const entry = history[selectedRun];
+  $('history-run-title').textContent = entry ? 'Search ' + entry.number : 'Select a search';
+  $('history-result').textContent = entry
+    ? (entry.count === null ? 'Count withheld by privacy rules' : fmt(entry.count) + ' patients')
+    : '';
+  $('history-filters').replaceChildren();
+  $('history-changes').textContent = '';
+  $('history-replay').hidden = !entry;
+  $('history-reference-label').hidden = !entry || history.length < 2;
+  if (!entry) return;
+  for (const [key, value] of Object.entries(entry.filters)) {
+    if (Object.hasOwn(historyLabels, key)) {
+      $('history-filters').append(element('li', historyLabels[key] + ' · ' + describeFilter(key, value)));
+    }
+  }
+  const reference = $('history-reference');
+  reference.replaceChildren(...history.flatMap((run, i) => {
+    if (i === selectedRun) return [];
+    const option = element('option', 'Search ' + run.number);
+    option.value = i;
+    return [option];
+  }));
+  reference.value = String(selectedRun > 0 ? selectedRun - 1 : 1);
+  function describeComparison() {
+    const previous = history[Number(reference.value)];
+    if (!reference.value || !previous) return;
+    const changed = Object.keys(historyLabels).filter((key) => entry.filters[key] !== previous.filters[key]);
+    const detail = changed.length
+      ? 'Changed since search ' + previous.number + ' · ' + changed.map((key) =>
+        historyLabels[key] + ' from ' + describeFilter(key, previous.filters[key]) +
+        ' to ' + describeFilter(key, entry.filters[key])).join(', ')
+      : 'Same filters as search ' + previous.number;
+    let delta = '';
+    if (entry.count !== null && previous.count !== null) {
+      const difference = entry.count - previous.count;
+      delta = difference === 0 ? ' Same total.' : ' ' + fmt(Math.abs(difference)) +
+        (difference > 0 ? ' more' : ' fewer') + ' patients.';
+    }
+    $('history-changes').textContent = detail + '.' + delta;
+  }
+  reference.onchange = describeComparison;
+  describeComparison();
+  $('history-replay').onclick = () => {
+    for (const key of Object.keys(preset)) {
+      fields.namedItem(key).value = entry.filters[key] ?? (key === 'timing' ? 'any' : '');
+    }
+    $('filters').dispatchEvent(new Event('input'));
+    $('builder-title').scrollIntoView({ block: 'start' });
+    $('run').focus({ preventScroll: true });
+  };
+}
+
+function recordRun(result, filters, remember) {
+  historySource = result.source === 'practice-v1' ? result.source : window.caliperOnline ? 'imported' : 'local';
+  const history = getHistory();
+  if (remember || history.length === 0) {
+    history.push({
+      number: (history.at(-1)?.number ?? 0) + 1,
+      count: result.suppressed ? null : result.count,
+      filters,
+    });
+    history.splice(0, Math.max(0, history.length - 8));
+    if (historySource !== 'local') saveState('history.' + historySource, history);
+    else localHistory = history;
+  }
+  selectedRun = history.length - 1;
+  renderHistory();
+}
 function element(tag, text, klass) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -126,6 +256,7 @@ async function run(remember = true) {
   }
   $('custom-result').textContent = 'Checking…';
   $('run').disabled = true;
+  $('history-example').disabled = true;
   $('rules').replaceChildren();
   $('plan').hidden = true;
   $('method-status').textContent = 'Counting people who match…';
@@ -142,6 +273,7 @@ async function run(remember = true) {
     if (isStudy && !window.caliperOnline) showStudy(result);
     $('custom-result').textContent = result.suppressed ? 'Withheld' : fmt(result.count) + ' patients';
     if (remember) rememberForm(true);
+    recordRun(result, query, remember);
     showMethod(result, query);
     request('/api/plan', {
       method: 'POST',
@@ -177,9 +309,17 @@ async function run(remember = true) {
       $('method-status').textContent = error.message;
     }
   } finally {
-    if (current === sequence) $('run').disabled = false;
+    if (current === sequence) {
+      $('run').disabled = false;
+      $('history-example').disabled = false;
+    }
   }
 }
+$('history-example').onclick = () => {
+  for (const [key, value] of Object.entries(preset)) fields.namedItem(key).value = value;
+  fields.threshold.value = 6.5;
+  run();
+};
 function applyPreset(remember = true) {
   for (const [name, value] of Object.entries(preset)) fields.namedItem(name).value = value;
   return run(remember);
@@ -197,6 +337,7 @@ $('filters').addEventListener('input', () => {
   rememberForm(false);
   ++sequence;
   $('run').disabled = false;
+  $('history-example').disabled = false;
   $('custom-result').textContent = '';
   $('rules').replaceChildren();
   $('plan').hidden = true;
@@ -397,9 +538,15 @@ function describeFile(data, key) {
           : 'This file was empty',
     ),
   );
-  for (const [reason, count] of Object.entries(reasons).sort((a, b) => b[1] - a[1])) {
+  const rankedReasons = Object.entries(reasons).sort((a, b) => b[1] - a[1]);
+  for (const [reason, count] of rankedReasons) {
     const line = element('div', undefined, 'reason');
     line.append(element('strong', fmt(count)), element('span', explanations[reason] || reason));
+    const meter = element('meter', undefined, 'reason-meter');
+    meter.max = rankedReasons[0][1];
+    meter.value = count;
+    meter.setAttribute('aria-hidden', 'true');
+    line.append(meter);
     notes.append(line);
   }
   const changes = data.normalizations.filter(([source]) => key === 'all' || source === key);
@@ -478,6 +625,10 @@ const scenarios = {
     '30 people, then 29',
     'Caliper hid the second answer. Comparing the two answers could single out one person.',
   ],
+  'Date shifting': [
+    'Does moving dates change the answer?',
+    'The same number of fictional patients qualified before and after shifting each person’s dates together.',
+  ],
 };
 const testButtons = [...document.querySelectorAll('[data-test]')];
 const plainChecks = {
@@ -532,6 +683,15 @@ async function checkSafety(button) {
             : 'The expected protection failed. Review this test before using the result.',
         ),
       );
+      if (single === 'Date shifting' && result.passed) {
+        const comparison = element('div', undefined, 'shift-results');
+        for (const [label, count] of [['Original dates', result.before], ['Shifted dates', result.after]]) {
+          const side = element('div');
+          side.append(element('span', label), element('strong', fmt(count)));
+          comparison.append(side);
+        }
+        output.append(comparison);
+      }
     } else {
       const passed = checks.filter((item) => item.passed).length;
       output.textContent = passed + ' of ' + checks.length + ' safety tests passed';
@@ -576,7 +736,7 @@ async function openWorkspace() {
     const value = saved.values[key];
     if (typeof value === 'string') fields.namedItem(key).value = value;
   }
-  if (saved.applied) await run();
+  if (saved.applied) await run(false);
   else $('filters').dispatchEvent(new Event('input'));
 }
 overview();

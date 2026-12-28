@@ -17,7 +17,7 @@
           >
           <nav aria-label="Workspace">
             <a href="#study">Study</a><a href="#challenge">Compare</a><a href="#privacy">Privacy</a
-            ><a href="#quality">Data quality</a><a href="#checks">Safety tests</a>
+            ><a href="#quality">Data quality</a><a href="#checks">Safety tests</a><a href="#history">History</a>
           </nav>
           <a class="mast-action" href="#query-builder">Build a search</a>
         </div>
@@ -281,6 +281,33 @@
             </div>
           </section>
         </section>
+        <section id="history" class="run-history" aria-labelledby="history-title">
+          <header class="history-header">
+            <div>
+              <h2 id="history-title">Search history</h2>
+              <p>See how your results changed, then reopen a run to try its filters again.</p>
+            </div>
+            <button type="button" class="ghost" id="history-example">Try a stricter HbA1c rule</button>
+          </header>
+          <div class="history-layout">
+            <div class="history-chart">
+              <div class="history-topline"><h3>Patients per search</h3><span id="history-source"></span></div>
+              <p id="history-empty">Run a search to see its result here.</p>
+              <ol id="history-bars" aria-label="Recent searches in order"></ol>
+              <p id="history-caption" hidden>Bars show released counts. A dash means the count was withheld.</p>
+            </div>
+            <section id="history-detail" class="history-detail" aria-label="Selected search" aria-live="polite">
+              <h3 id="history-run-title">Select a search</h3>
+              <p id="history-result"></p>
+              <ul id="history-filters"></ul>
+              <label id="history-reference-label" hidden>Compare with
+                <select id="history-reference"></select>
+              </label>
+              <p id="history-changes"></p>
+              <button id="history-replay" type="button" class="primary" hidden>Reopen filters</button>
+            </section>
+          </div>
+        </section>
         <section id="privacy" aria-labelledby="privacy-title">
           <div class="vault">
             <div>
@@ -358,6 +385,7 @@
               <button data-test="Unknown patient">A missing patient</button>
               <button data-test="Duplicate observation">The same test twice</button>
               <button data-test="Overlapping queries">Two searches reveal one person</button>
+              <button data-test="Date shifting">Move dates and compare</button>
             </div>
             <div class="response" aria-live="polite" id="response">
               <div class="photo-medallion" aria-hidden="true"></div>
