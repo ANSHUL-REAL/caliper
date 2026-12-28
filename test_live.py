@@ -43,7 +43,9 @@ def main():
             click("#inspect")
             click("#rule-b")
             text("#lens-caption", "joins")
+            expect(L("#lens-caption")).to_have_class("discovery-note")
             click("#rule-a")
+            expect(L("#lens-caption")).not_to_have_class("discovery-note")
             click("#fold")
             click("#retry")
             for k in ["later", "underage", "same", "equal"]:
@@ -85,6 +87,12 @@ def main():
             for n, v in [(20, "Shareable"), (29, "Withheld"), (4, "Withheld")]:
                 L("#subset").fill(str(n))
                 text("#decision", v)
+            L("#subset").fill("15")
+            text("#balance-discovery", "Fifteen inside, fifteen outside.")
+            L("#subset").fill("4")
+            expect(L("#balance-discovery")).to_be_hidden()
+            click(".field-notes summary")
+            expect(L(".field-notes p")).to_be_visible()
             for k in ["patients", "conditions", "medications", "observations", "all"]:
                 click("[data-source=" + k + "]")
                 expect(L("[data-source=" + k + "]")).to_have_attribute(

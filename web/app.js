@@ -733,6 +733,29 @@ async function blindTest() {
 $('retry').onclick = blindTest;
 blindTest();
 
+function showDiscovery(anchor, id, message) {
+  let note = $(id);
+  if (!note) {
+    note = element('p', '', 'discovery-note');
+    note.id = id;
+    note.setAttribute('role', 'status');
+    anchor.after(note);
+  }
+  note.textContent = message;
+  note.hidden = false;
+}
+
+$('rule-b').addEventListener('click', () => {
+  $('lens-caption').classList.add('discovery-note');
+  $('lens-caption').textContent = 'Swap found. Same-day 6.1% joins. Next-day 5.9% leaves. Still 11.';
+});
+$('rule-a').addEventListener('click', () => {
+  $('lens-caption').classList.remove('discovery-note');
+});
+$('fold').addEventListener('click', () => {
+  $('lens-caption').classList.remove('discovery-note');
+});
+
 function showPrivacy() {
   const n = Number($('subset').value);
   saveState('controls', n);
@@ -749,6 +772,11 @@ function showPrivacy() {
           ? 'Shareable. Both groups have at least 10 people.'
           : 'Shareable. The group has not changed.';
   [...$('dots').children].forEach((dot, i) => dot.classList.toggle('left-out', i >= n));
+  if (n === 15) {
+    showDiscovery($('decision'), 'balance-discovery', 'Perfect split. Fifteen inside, fifteen outside.');
+  } else if ($('balance-discovery')) {
+    $('balance-discovery').hidden = true;
+  }
 }
 $('dots').replaceChildren(...Array.from({ length: 30 }, () => element('i')));
 $('subset').value = readState('controls') ?? 29;
