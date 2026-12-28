@@ -2421,3 +2421,9 @@ body {
 #history-bars:not(:has(li:nth-child(5))) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.hero:not(.inspecting) .hero-compare,
+.hero.inspecting .hero-home { display: none; }
+.hero:not(.inspecting) #hero-title { font-size: clamp(44px, 6vw, 88px); }
+@media(max-width: 740px) {
+  .hero:not(.inspecting) #hero-title { font-size: clamp(31px, 9.6vw, 59px); }
+}
