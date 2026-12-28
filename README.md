@@ -1,92 +1,79 @@
 # Caliper
 
-**Dumroo 2026 · Problem 3 · Anshul**
+A clinical data workbench for building patient groups, explaining how they were counted, and sharing aggregate results safely.
 
-[Open the live project](https://caliper-anshul.vercel.app) · [Watch the 53-second demo](Caliper-Anshul.mp4) · [Read the one-page proposal and AI log](Caliper-Design.pdf)
+**Dumroo Hackathon 2026 · Problem 3 · Mini Clinical Data Platform**
 
-**66 people** qualified on the official synthetic data. The result stayed the same after date shifting. The blind test shows why matching totals can hide a different set of people.
+[Open Caliper](https://caliper-anshul.vercel.app/) · [Watch the 70-second demo](https://drive.google.com/file/d/1tnbmmYwaaWh6wIQM8T93fVw9Aj0lpFGt/view) · [Read the design and AI log](Caliper-Design.pdf)
 
-### In the browser
+[![Caliper homepage with the headline Clinical answers. Rules you can trace.](docs/screenshots/hero.webp)](https://caliper-anshul.vercel.app/)
 
-The Vercel deployment serves a separate static bundle. The private repository is not a deployment directory. No setup is needed to explore the live site. **Study** and **Data quality** show the official import report and saved verification. **Build a search** uses 2,160 fictional practice patients generated from the vocabulary and study rules in the browser. The same Python importer, SQLite queries, verification and privacy checks run on the practice data. The practice counts are for exploring the rules only. For example, set the threshold to 6.5, inspect the SQL, save the search, then load it again. The official result stays separate. Receipts identify practice runs to avoid comparing counts across datasets.
+| Official study result | Source rows reconciled | Exclusions logged |
+| :--- | :--- | :--- |
+| **66 people qualified** | **1,891,032** | **124,693** |
 
-To recompute a custom question against the original dataset, use **Optional ZIP import**. Keep the tab open. The full import can take several minutes on desktop. The worker runs Python and SQLite locally via Pyodide 0.27.7. Reloading restores the cleaned SQLite store, search filters and disclosure groups from browser storage on this device. The original ZIP and import key are never saved there. Clear saved study removes the local workspace. Storage can be evicted by the browser. Avoid shared computers and private browsing. Different sites and browser profiles do not share storage. Only use the supplied synthetic data. The browser is a demo environment controlled by the visitor. Use the local service below for a persistent release history.
+The official study counted people with type 2 diabetes who were at least 18 at their first metformin prescription and had an HbA1c above 5.7% on a later calendar day. SQL and Python agreed on exactly who qualified. A separate audit of the raw CSVs confirmed the same group.
 
-### What to inspect
+## Explore the demo
 
-| Question | Evidence |
+The public demo opens without setup. **Study** and **Data quality** show the official results. **Build a search** runs the same Python and SQLite engine on 2,160 generated practice patients. Import the official ZIP locally to run additional questions on that dataset.
+
+| | |
 | --- | --- |
-| Who qualifies? | Study result, two membership checks and the eligibility simulator |
-| Where did the rows go? | Data quality reconciles 1,891,032 inputs, 1,766,339 kept and 124,693 removals |
-| Can two large counts reveal one person? | Privacy slider and the two- and three-query tests |
-| How did the search work? | Inspect the database query to see the SQL template and separate parameters |
-| Can I reproduce it? | Save and reload a query, then run the source audit locally |
+| **Compare two groups**<br>Two rules return 11. Switch the rule and watch which patient changes places.<br><br>[![Blind test showing the gold-dot swap](docs/screenshots/blind-test.webp)](https://caliper-anshul.vercel.app/#challenge) | **Verify the official study**<br>Inspect the 66-patient result and the saved SQL and Python membership check.<br><br>[![Official study result and matching verification counts](docs/screenshots/study.webp)](https://caliper-anshul.vercel.app/#study) |
+| **Explore Search History**<br>Raise the practice threshold from 5.7% to 6.5%. Compare 300 and 204, inspect the changed filter, or reopen a run.<br><br>[![Search History comparing counts of 300 and 204](docs/screenshots/history.webp)](https://caliper-anshul.vercel.app/#history) | **Run a date-shift test**<br>Choose **Move dates and compare**. The synthetic fixture returns 11 before shifting and 11 after.<br><br>[![Safety test showing 11 qualifying patients before and after date shifting](docs/screenshots/date-shift.webp)](https://caliper-anshul.vercel.app/#checks) |
 
+[![Data quality report showing kept and excluded records, with ranked exclusion reasons](docs/screenshots/data-quality.webp)](https://caliper-anshul.vercel.app/#quality)
 
-Caliper imports four clinical CSVs into a local SQLite store. The browser can query distinct patient counts, inspect the validation ledger, save a query receipt, and run verification fixtures.
+## Run locally
 
-## Start the workbench
+Requires Python 3.11 or later. The local app uses only the standard library. Get the official synthetic dataset through the [Dumroo problem brief](Dumroo-Hackathon-3-Clinical-Data-Platform.pdf), then run the importer.
 
-Extract this submission and open a terminal in the extracted folder. Install Python 3.11 or later. The app uses only its standard library.
-
-```powershell
-python caliper.py --data data/coherent-clinical-data-csv.zip --shift-dates --serve
+```bash
+python caliper.py --data "path/to/coherent-clinical-data-csv.zip" --shift-dates --serve
 ```
 
-For an unzipped dataset, use this single command with your own folder path.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) after the import finishes. The data argument also accepts a folder containing patients.csv, conditions.csv, medications.csv and observations.csv. Use `--database data/other.sqlite` for a separate store or `python caliper.py --serve` to reopen an existing one. Keep the source data, database and local ID key on your device.
 
-```powershell
-python caliper.py --data "C:/path/to/coherent-clinical-data-csv" --shift-dates --serve
+## How Caliper works
+
+| Stage | What happens |
+| --- | --- |
+| Import | Validate the four CSVs, check references, and log each rejected row with its source position and reason. |
+| Normalize | Use calendar dates, map medications to generic names, validate lab units, collapse duplicate events and preserve empty optional stop dates. |
+| De-identify | Drop direct identifiers and free text. Use stable keyed pseudonyms for linkage and optionally shift each person’s dates by one consistent offset. |
+| Query | Apply diagnosis, medication, age and lab filters. Inspect the parameterized SQL or export the rules as a JSON receipt for replay. |
+| Release | Withhold counts under 10 and block new queries that would split earlier result groups into groups of one through nine. |
+
+The live site uses a Pyodide worker to run Python and SQLite in the browser. A local ZIP import saves the cleaned workspace for use after reload. Browser storage can be cleared or evicted. The local SQLite service persists release history for the same population and key. Separate stores and exports require coordinated disclosure review. Use synthetic data only.
+
+### API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/cohort` | Filter by diagnosis, drug, age, lab, threshold and timing. Withheld counts return JSON null. |
+| `GET /api/overview` | Read source row reconciliation and transformation totals. |
+| `GET /api/verify-study` | Compare SQL and Python membership using the active store. |
+| `GET /api/checks` | Execute synthetic validation and disclosure checks. |
+| `GET /api/replay/<case>` | Run a fixed teaching fixture for a study boundary. |
+
+Lab thresholds use strict greater-than in the canonical unit. Later-day timing requires both a medication and a lab. Use **Save this query** to export a receipt and **Load saved query** to rerun its filters. The UI flags receipts from a different dataset.
+
+## Tests and independent audit
+
+```bash
+python checks.py
+python -m unittest -v test_judge
 ```
 
-Wait for the import to finish. Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Replace the ZIP path with any folder that contains patients.csv, conditions.csv, medications.csv and observations.csv. Use `--database data/other.sqlite` to retain a separate store. Use `python caliper.py --serve` to reopen an existing store and `python checks.py` to run verification without the dataset.
+These cover calendar boundaries, duplicate and invalid inputs, date shifting, suppression, overlapping searches, concurrency, and rollback. For a desktop and mobile smoke test, install Python Playwright and run `python test_live.py` with Chrome available.
 
-The official archive is available through the [Dumroo Problem 3 brief](Dumroo-Hackathon-3-Clinical-Data-Platform.pdf). Data source is MITRE's Coherent Data Set, licensed CC BY 4.0. Caliper selects, validates, normalizes and pseudonymizes records. Use the supplied synthetic data and synthetic test variants. Leave the archive, the database and the local ID key out of the submission.
+After importing the official dataset, point the independent audit at the extracted source folder. It compares raw CSV and SQLite membership without printing patient identifiers.
 
-## Demo for judges
-
-Begin with **Choose Compare the groups**. Two synthetic queries each count eleven people. Choose a prediction and use **See the swap** to explore the difference. Then show the 66-patient study result. Click **Verify study** to recompute the fixed Dumroo cohort independently in SQL and Python against a single SQLite snapshot. In **Would this person count?**, switch from Later day to Same day. Both examples have an HbA1c of 6.1%, so the slide from included to excluded isolates the calendar-day rule. Try Exactly 5.7% and Underage at dose next. Move the sliders to combine changes. The nearest qualifying example adjusts only the fields outside the study limits, using one-day and 0.1 percentage point steps. These are synthetic examples of research eligibility. Each replay builds an isolated synthetic fixture and executes the production importer and query twice, with and without date shifting. The totals include 10 qualifying control patients so both possible results clear the ordinary release threshold.
-
-In **Build a search**, run a custom cohort. Use **Load saved query** to load a Caliper JSON export and compare the saved and recomputed counts. Equal counts alone do not establish dataset identity. The query method shows the rules the server applied and how it released or withheld the result. In **Data quality**, select a file to see how many records were kept and why others were set aside. Expand the cleaning details to inspect conversions. In **Safety tests**, choose a scenario to see its result from a fresh run of the synthetic test suite. Choose **Run all 12 tests** for the full report.
-
-## Try a new research question
-
-The default preset answers the exact Dumroo question. Change or clear fields to test another cohort. A blank minimum age or threshold removes that filter. A lab threshold always uses a strict greater-than comparison in the canonical unit. Later-day timing requires a medication and a lab. Use **Save study rules** for the original study or **Save this query** for the latest custom result.
-
-The local API accepts JSON via `POST /api/cohort` with optional `diagnosis`, `drug`, `lab`, `threshold`, `age` and `timing` fields. Timing accepts `any` or `after`. Diagnosis and lab use their codes. Combine filters with AND. The response reports a withheld count as JSON null. `GET /api/overview` returns row reconciliation and transformation totals. `GET /api/verify-study` cross-checks the official study over the active clean store. `GET /api/checks` runs the synthetic validation suite. `GET /api/replay/<case>` runs one of four fixed teaching fixtures.
-
-## Privacy and scope
-
-The app uses only the local synthetic store. A shared SQLite release history starts with the official study. Each permitted query splits the population into groups with identical inclusion histories. If a split creates a group of one through nine people, the server withholds the new result. SQLite serializes decisions across processes. The groups survive restarts of the same database. Stop the server before rebuilding. An offline rebuild of the same store retains groups when the key and set of people are unchanged. A new population or key starts a separate history. Keep the database, audit and key local. Separate exports require coordinated disclosure review. The blind test and rule replays use isolated, fixed examples. Their two highlighted examples are illustrative, never records from the active store.
-
-## Implementation references
-
-We reviewed [OHDSI Atlas](https://github.com/OHDSI/Atlas), [CohortDiagnostics](https://github.com/OHDSI/CohortDiagnostics) and [DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard) for research workflows. The restrained motion and scientific storytelling were informed by [Daylight](https://basement.studio/showcase/daylight-simplicity-in-motion) and [Alpine Bio](https://www.commarts.com/webpicks/alpine-bio). The hero adapts the interaction from the supplied Cycloto Edge Blur Marquee Hero using native Canvas 2D. Twelve AI-generated lab illustrations are served locally for decoration. The clinical analysis uses only the supplied CSVs and synthetic tests. Drag each row or pause motion. After the blind test, choose See the swap to inspect the twelve synthetic cases. Local Bricolage Grotesque and Manrope fonts are bundled with their licenses.
-
-## Testing and transformation rules
-
-Run `python checks.py` for the 17 study, privacy, replay and comparison checks. Run `python -m unittest -v test_judge` for eight integration tests covering replacement input folders, concurrency, stable IDs, date shifting, rollback and label safety.
-
-The ledger records source records read, kept and removed. Rejection reasons are mutually exclusive. Transformation counters can overlap, including later duplicate removals. Each audit row uses the starting physical line number and a reason. Blank lines and invalid field counts are recorded. The first valid patient row wins. Optional end dates stay empty. Normalized events matching every stored field collapse to one event because the API counts distinct people. Names, addresses, encounter identifiers, payment details and free text are discarded. Duplicate clinical events and stop dates before start are excluded.
-
-The vocabulary covers the supplied medication codes and numeric labs. Select a generic ingredient in the medication box. Unmapped drugs are quarantined except for descriptions containing the metformin ingredient. For unseen lab codes the first recognized unit sets the unit for that import. Unknown units are quarantined. For 10834-0 multiply g/dL by ten to obtain g/L. Treat [iU]/L as equivalent to U/L for the supplied enzyme tests. Reject unadjusted mL/min when the test requires body surface area normalization. Non-numeric observations are outside this numeric study. Age uses source calendar birthdays before shifting. Each patient has one stable keyed pseudonym and, when requested, one consistent day offset.
-
-## Independent source audit
-
-After importing the official data, run the following against the extracted original folder with the same database and key.
-
-```powershell
-python audit_source.py --data "C:/path/to/coherent-clinical-data-csv"
+```bash
+python audit_source.py --data "path/to/coherent-clinical-data-csv"
 ```
 
-This additional local check reads the source files directly, identifies metformin by description and computes calendar age independently. It compares membership with the database without printing IDs. It is specific to the supplied synthetic files. Invalid or unfamiliar inputs may require separate clinical mapping review. Both this check and the in-app verification can withhold results.
+## Sources and credits
 
-## Submission materials
-
-- [Design, limitations and AI log](Caliper-Design.pdf)
-- [Narrated demo with captions, 53 seconds](Caliper-Anshul.mp4) | [Subtitle transcript](Caliper-Anshul.srt)
-
-
-### Browser regression test
-
-The optional browser test needs Chrome and the Python Playwright package. Run `python -m pip install playwright` followed by `python test_live.py` to exercise the public demo at desktop and mobile widths without using an input file. The local pipeline has no third-party dependencies.
+The input is the synthetic [MITRE Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/), licensed CC BY 4.0. Caliper’s design decisions, known limits, and AI disclosures are in the [one-page design summary](Caliper-Design.pdf). Research workflow references include [OHDSI Atlas](https://github.com/OHDSI/Atlas), [CohortDiagnostics](https://github.com/OHDSI/CohortDiagnostics) and [DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard). The hero uses Canvas 2D and locally bundled illustrations, Bricolage Grotesque and Manrope.
