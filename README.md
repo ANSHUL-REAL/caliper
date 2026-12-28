@@ -73,7 +73,3 @@ After importing the official dataset, point the independent audit at the extract
 ```bash
 python audit_source.py --data "path/to/coherent-clinical-data-csv"
 ```
-
-## Sources and credits
-
-The input is the synthetic [MITRE Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/), licensed CC BY 4.0. Caliper’s design decisions, known limits, and AI disclosures are in the [one-page design summary](Caliper-Design.pdf). Research workflow references include [OHDSI Atlas](https://github.com/OHDSI/Atlas), [CohortDiagnostics](https://github.com/OHDSI/CohortDiagnostics) and [DataQualityDashboard](https://github.com/OHDSI/DataQualityDashboard). The hero uses Canvas 2D and locally bundled illustrations, Bricolage Grotesque and Manrope.
